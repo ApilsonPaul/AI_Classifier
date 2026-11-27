@@ -1,0 +1,80 @@
+
+server:
+  port: 8083
+
+spring:
+  application:
+    name: AI_Classifier
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/ai_classifier
+    username: postgres
+    password: Admin
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        "[format_sql]": true
+        jdbc:
+          lob:
+            "[non_contextual_creation]": true
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    defer-datasource-initialization: true
+
+  sql:
+    init:
+      mode: always
+
+  # LLM Configuration - Groq API
+  ai:
+    openai:
+      api-key: ${GROQ_API_KEY:}
+      base-url: https://api.groq.com/openai/v1
+      chat:
+        model: openai/gpt-oss-20b
+      embedding:
+        enabled: false
+
+logging:
+  level:
+    root: INFO
+    "[com.SBP.AI_Classifier]": DEBUG
+    "[org.hibernate.SQL]": DEBUG
+    "[org.hibernate.type.descriptor.sql.BasicBinder]": TRACE
+  file:
+    name: logs/AI_Classifier.log
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} %-5level %logger{36} - %msg%n"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus, retries
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+# Resilience4j Retry Configuration for Groq LLM API
+resilience4j:
+  retry:
+    instances:
+      groq-classify:
+        max-attempts: 3
+        wait-duration: 1s
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - com.SBP.AI_Classifier.exception.AiProviderException
+
